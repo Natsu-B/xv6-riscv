@@ -1,0 +1,11 @@
+{
+    "configurations": [
+        {
+            "name": "xv6-riscv",
+            "includePath": ["${workspaceFolder}"],
+            "cStandard": "gnu99",
+            "compilerArgs": ["-ffreestanding"]
+        }
+    ],
+    "version": 4
+}

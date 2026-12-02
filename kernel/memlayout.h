@@ -8,6 +8,7 @@
 // 0C000000 -- PLIC
 // 10000000 -- uart0
 // 10001000 -- virtio disk
+// 10002000 -- virtio net
 // 80000000 -- qemu's boot ROM loads the kernel here,
 //             then jumps here.
 // unused RAM after 80000000.
@@ -21,9 +22,13 @@
 #define UART0     0x10000000L
 #define UART0_IRQ 10
 
-// virtio mmio interface
+// virtio mmio blk interface
 #define VIRTIO0     0x10001000
 #define VIRTIO0_IRQ 1
+
+// virtio mmio net device
+#define VIRTIO1     0x10002000
+#define VIRTIO1_IRQ 2
 
 // core-local interrupt controller (CLINT)
 #define CLINT_BASE  0x02000000L

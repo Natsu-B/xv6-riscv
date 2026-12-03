@@ -57,6 +57,8 @@ void            itrunc(struct inode*);
 void            ireclaim(int);
 
 // kalloc.c
+void*           kmalloc(int);
+void            kmfree(void*, int);
 void*           kalloc(void);
 void            kfree(void *);
 void            kinit(void);

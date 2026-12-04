@@ -15,7 +15,9 @@
 #define VIRTIO_MMIO_DEVICE_ID		0x008 // device type; 1 is net, 2 is disk
 #define VIRTIO_MMIO_VENDOR_ID		0x00c // 0x554d4551
 #define VIRTIO_MMIO_DEVICE_FEATURES	0x010
+#define VIRTIO_MMIO_DEVICE_FEATURES_SEL 0x014
 #define VIRTIO_MMIO_DRIVER_FEATURES	0x020
+#define VIRTIO_MMIO_DRIVER_FEATURES_SEL	0x024
 #define VIRTIO_MMIO_QUEUE_SEL		0x030 // select queue, write-only
 #define VIRTIO_MMIO_QUEUE_NUM_MAX	0x034 // max size of current queue, read-only
 #define VIRTIO_MMIO_QUEUE_NUM		0x038 // size of current queue, write-only
@@ -47,6 +49,8 @@
 #define VIRTIO_F_ANY_LAYOUT         27
 #define VIRTIO_RING_F_INDIRECT_DESC 28
 #define VIRTIO_RING_F_EVENT_IDX     29
+#define VIRTIO_NET_F_MAC            5 /* Device has given MAC address */
+#define VIRTIO_F_VERSION_1          32
 
 // this many virtio descriptors.
 // must be a power of two.
@@ -96,4 +100,43 @@ struct virtio_blk_req {
   uint32 type; // VIRTIO_BLK_T_IN or ..._OUT
   uint32 reserved;
   uint64 sector;
+};
+
+struct virtio_mmio {
+  uint64 base;
+  uint32 device_id;
+  uint32 features0;
+  uint32 features1;
+};
+
+struct virtq_buf {
+  uint64 addr; // Physical address.
+  uint32 len;
+  int write; // Device-writable.
+};
+
+// state of a descriptor chain, tracked at its head.
+enum virtq_state {
+  VIRTQ_FREE,      // not a chain head
+  VIRTQ_ALLOCATED, // allocated, not visible to the device
+  VIRTQ_PUBLISHED, // in the avail ring, owned by the device
+  VIRTQ_USED,      // returned by the device, owned by the driver
+};
+
+// all virtq_* functions except virtq_init() and virtq_notify()
+// must be called with lock held. drivers may use the same lock
+// to protect their per-request state.
+struct virtio_queue {
+  struct virtio_mmio *mmio;
+  struct spinlock lock;
+
+  uint16 index; // queue index, for QUEUE_SEL and QUEUE_NOTIFY
+  uint16 used_idx;
+
+  struct virtq_desc *desc;
+  struct virtq_avail *avail;
+  struct virtq_used *used;
+
+  char free[NUM];
+  char state[NUM]; // enum virtq_state, indexed by chain head
 };

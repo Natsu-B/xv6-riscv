@@ -25,6 +25,9 @@ char *sys_sbrk(int, int);
 int pause(int);
 int uptime(void);
 int sync(void);
+int netsend(const void *, int);
+int netrecv(void *, int);
+int netmac(unsigned char *);
 
 // ulib.c
 int stat(const char *, struct stat *);

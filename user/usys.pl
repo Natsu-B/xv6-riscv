@@ -43,3 +43,6 @@ entry("sbrk");
 entry("pause");
 entry("uptime");
 entry("sync");
+entry("netsend");
+entry("netrecv");
+entry("netmac");

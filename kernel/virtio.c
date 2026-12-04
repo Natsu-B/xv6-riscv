@@ -159,6 +159,24 @@ virtio_mmio_intr_ack(struct virtio_mmio *virtio)
   return status;
 }
 
+// read len bytes of the device-specific configuration space.
+// uses byte accesses, so only for byte-sized fields such as a MAC address.
+void
+virtio_mmio_read_config(struct virtio_mmio *virtio, uint32 offset, uchar *dst,
+                        uint32 len)
+{
+  volatile uchar *config =
+    (volatile uchar *)(virtio->base + VIRTIO_MMIO_CONFIG + offset);
+  uint32 generation;
+
+  // retry if the device changed the configuration while we read it.
+  do {
+    generation = mmio_read(virtio, VIRTIO_MMIO_CONFIG_GENERATION);
+    for (uint32 i = 0; i < len; i++)
+      dst[i] = config[i];
+  } while (generation != mmio_read(virtio, VIRTIO_MMIO_CONFIG_GENERATION));
+}
+
 // allocate a chain of n descriptors linked with VRING_DESC_F_NEXT.
 // returns the head, or -1 if there are not enough free descriptors.
 // the chain is not visible to the device until virtq_publish().

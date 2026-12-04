@@ -187,11 +187,16 @@ void            virtio_mmio_init(struct virtio_mmio *);
 void            virtq_init(struct virtio_mmio *, struct virtio_queue *, int);
 void            virtio_mmio_ready(struct virtio_mmio *);
 uint32          virtio_mmio_intr_ack(struct virtio_mmio *);
+void            virtio_mmio_read_config(struct virtio_mmio *, uint32, uchar *, uint32);
 int             virtq_alloc_chain(struct virtio_queue *, int);
 void            virtq_publish(struct virtio_queue *, int, struct virtq_buf *, int);
 void            virtq_notify(struct virtio_queue *);
 int             virtq_get_used(struct virtio_queue *, uint32 *);
 void            virtq_free_chain(struct virtio_queue *, int);
+
+// virtio_net.c
+void            virtio_net_init(void);
+void            virtio_net_intr(void);
 
 // virtio_disk.c
 void            virtio_disk_init(void);

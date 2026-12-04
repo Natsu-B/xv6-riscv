@@ -11,6 +11,7 @@
 #define ARP_REQUEST   1
 #define ARP_REPLY     2
 #define TIMEOUT       100 // ticks
+#define NETDEV        1   // eth0
 
 // QEMU slirp defaults.
 static uchar my_ip[4] = {10, 0, 2, 15};
@@ -59,7 +60,7 @@ main(int argc, char *argv[])
   struct arp_frame req;
   uchar buf[1518];
 
-  if (netmac(mac) < 0) {
+  if (netmac(NETDEV, mac) < 0) {
     printf("arptest: netmac failed\n");
     exit(1);
   }
@@ -80,14 +81,14 @@ main(int argc, char *argv[])
   memmove(req.spa, my_ip, 4);
   memmove(req.tpa, gw_ip, 4);
 
-  if (netsend(&req, sizeof(req)) < 0) {
+  if (netsend(NETDEV, &req, sizeof(req)) < 0) {
     printf("arptest: netsend failed\n");
     exit(1);
   }
 
   int start = uptime();
   while (uptime() - start < TIMEOUT) {
-    int n = netrecv(buf, sizeof(buf));
+    int n = netrecv(NETDEV, buf, sizeof(buf));
     if (n < 0) {
       printf("arptest: netrecv failed\n");
       exit(1);

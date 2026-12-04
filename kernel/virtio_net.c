@@ -8,8 +8,6 @@
 #include "memlayout.h"
 #include "net/net.h"
 
-#define ETHER_HEADER_LEN 14
-
 // with VIRTIO_F_VERSION_1, the header always includes num_buffers.
 struct virtio_net_hdr {
   uint8 flags;
@@ -27,24 +25,16 @@ struct net_packet {
 };
 
 static struct {
+  struct netdev dev;
   struct virtio_mmio mmio;
-  uchar mac[NET_MAC_LEN];
 
-  // rx.lock also protects rx_dma[] and received[].
+  // rx.lock also protects rx_dma[].
   struct virtio_queue rx;
   struct virtio_queue tx;
 
   // DMA buffers, indexed by the head of the descriptor chain.
   struct net_packet rx_dma[NUM];
   struct net_packet tx_dma[NUM];
-
-  // frames waiting for virtio_net_recv().
-  struct {
-    int len;
-    uchar frame[NET_FRAME_MAX];
-  } received[NUM];
-  int rx_head;
-  int rx_count;
 } net;
 
 // give rx_dma[head] to the device. caller holds rx.lock
@@ -61,48 +51,10 @@ post_rx(int head)
   virtq_publish(&net.rx, head, &buf, 1);
 }
 
-void
-virtio_net_init(void)
-{
-  net.mmio.base = VIRTIO1;
-  net.mmio.device_id = 1;
-  net.mmio.features0 = 1U << VIRTIO_NET_F_MAC;
-  net.mmio.features1 = 1U << (VIRTIO_F_VERSION_1 - 32);
-  virtio_mmio_init(&net.mmio);
-  virtio_mmio_read_config(&net.mmio, 0, net.mac, sizeof(net.mac));
-
-  virtq_init(&net.mmio, &net.rx, 0);
-  virtq_init(&net.mmio, &net.tx, 1);
-
-  // fill the receive queue before DRIVER_OK.
-  // the device must not be notified until DRIVER_OK is set.
-  acquire(&net.rx.lock);
-  for (int i = 0; i < NUM; i++) {
-    int head = virtq_alloc_chain(&net.rx, 1);
-    if (head < 0)
-      panic("virtio_net_init: RX descriptors");
-    post_rx(head);
-  }
-  release(&net.rx.lock);
-
-  virtio_mmio_ready(&net.mmio);
-
-  virtq_notify(&net.rx);
-}
-
-void
-virtio_net_mac(uchar mac[NET_MAC_LEN])
-{
-  memmove(mac, net.mac, sizeof(net.mac));
-}
-
-int
-virtio_net_send(int user_src, uint64 src, int len)
+static int
+virtio_net_xmit(struct netdev *dev, int user_src, uint64 src, int len)
 {
   struct virtio_queue *q = &net.tx;
-
-  if (len < ETHER_HEADER_LEN || len > NET_FRAME_MAX)
-    return -1;
 
   acquire(&q->lock);
   int head = virtq_alloc_chain(q, 1);
@@ -137,27 +89,38 @@ virtio_net_send(int user_src, uint64 src, int len)
   return 0;
 }
 
-int
-virtio_net_recv(int user_dst, uint64 dst, int capacity)
+void
+virtio_net_init(void)
 {
+  net.mmio.base = VIRTIO1;
+  net.mmio.device_id = 1;
+  net.mmio.features0 = 1U << VIRTIO_NET_F_MAC;
+  net.mmio.features1 = 1U << (VIRTIO_F_VERSION_1 - 32);
+  virtio_mmio_init(&net.mmio);
+  virtio_mmio_read_config(&net.mmio, 0, net.dev.mac, sizeof(net.dev.mac));
+
+  // register before the device can interrupt.
+  net.dev.name = "eth0";
+  net.dev.xmit = virtio_net_xmit;
+  netdev_register(&net.dev);
+
+  virtq_init(&net.mmio, &net.rx, 0);
+  virtq_init(&net.mmio, &net.tx, 1);
+
+  // fill the receive queue before DRIVER_OK.
+  // the device must not be notified until DRIVER_OK is set.
   acquire(&net.rx.lock);
-  if (net.rx_count == 0) {
-    release(&net.rx.lock);
-    return 0;
+  for (int i = 0; i < NUM; i++) {
+    int head = virtq_alloc_chain(&net.rx, 1);
+    if (head < 0)
+      panic("virtio_net_init: RX descriptors");
+    post_rx(head);
   }
-
-  int head = net.rx_head;
-  int len = net.received[head].len;
-  if (len > capacity ||
-      either_copyout(user_dst, dst, net.received[head].frame, len) < 0) {
-    release(&net.rx.lock);
-    return -1;
-  }
-
-  net.rx_head = (head + 1) % NUM;
-  net.rx_count--;
   release(&net.rx.lock);
-  return len;
+
+  virtio_mmio_ready(&net.mmio);
+
+  virtq_notify(&net.rx);
 }
 
 void
@@ -178,14 +141,9 @@ virtio_net_intr(void)
   while ((head = virtq_get_used(&net.rx, &len)) >= 0) {
     struct net_packet *packet = &net.rx_dma[head];
 
-    // drop malformed frames, and frames that do not fit in received[].
-    if (len >= sizeof(packet->hdr) + ETHER_HEADER_LEN &&
-        len <= sizeof(packet->hdr) + NET_FRAME_MAX && net.rx_count < NUM) {
-      int tail = (net.rx_head + net.rx_count) % NUM;
-      net.received[tail].len = len - sizeof(packet->hdr);
-      memmove(net.received[tail].frame, packet->frame, net.received[tail].len);
-      net.rx_count++;
-    }
+    // netdev_rx() drops malformed frames, and frames that do not fit.
+    if (len >= sizeof(packet->hdr))
+      netdev_rx(&net.dev, 0, (uint64)packet->frame, len - sizeof(packet->hdr));
 
     // reuse the same buffer for the next frame.
     post_rx(head);

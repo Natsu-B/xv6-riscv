@@ -1,46 +1,64 @@
 //
-// raw Ethernet frame system calls, for debugging the network driver.
+// raw Ethernet frame system calls, for debugging network devices.
+// the first argument is the device index: 0 is lo, 1 is eth0.
 //
 
 #include "types.h"
 #include "riscv.h"
 #include "defs.h"
+#include "spinlock.h"
 #include "net/net.h"
+
+static struct netdev *
+argnetdev(int n)
+{
+  int index;
+
+  argint(n, &index);
+  return netdev_get(index);
+}
 
 uint64
 sys_netsend(void)
 {
+  struct netdev *dev;
   uint64 frame;
   int len;
 
-  argaddr(0, &frame);
-  argint(1, &len);
+  if ((dev = argnetdev(0)) == 0)
+    return -1;
+  argaddr(1, &frame);
+  argint(2, &len);
 
-  return virtio_net_send(1, frame, len);
+  return netdev_send(dev, 1, frame, len);
 }
 
 uint64
 sys_netrecv(void)
 {
+  struct netdev *dev;
   uint64 frame;
   int capacity;
 
-  argaddr(0, &frame);
-  argint(1, &capacity);
+  if ((dev = argnetdev(0)) == 0)
+    return -1;
+  argaddr(1, &frame);
+  argint(2, &capacity);
 
-  return virtio_net_recv(1, frame, capacity);
+  return netdev_recv(dev, 1, frame, capacity);
 }
 
 uint64
 sys_netmac(void)
 {
+  struct netdev *dev;
   uint64 dst;
-  uchar mac[NET_MAC_LEN];
 
-  argaddr(0, &dst);
+  if ((dev = argnetdev(0)) == 0)
+    return -1;
+  argaddr(1, &dst);
 
-  virtio_net_mac(mac);
-  if (either_copyout(1, dst, mac, sizeof(mac)) < 0)
+  if (either_copyout(1, dst, dev->mac, sizeof(dev->mac)) < 0)
     return -1;
   return 0;
 }

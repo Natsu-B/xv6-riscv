@@ -31,6 +31,8 @@ OBJS = \
   $K/virtio.o \
   $K/virtio_disk.o \
   $K/virtio_net.o \
+  $K/netdev.o \
+  $K/loopback.o \
   $K/sysnet.o
 
 # riscv64-unknown-elf- or riscv64-linux-gnu-
@@ -154,6 +156,7 @@ UPROGS=\
 	$U/_dorphan\
 	$U/_sync\
 	$U/_arptest\
+	$U/_lotest\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

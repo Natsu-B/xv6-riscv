@@ -9,8 +9,9 @@
 #define ETHER_HEADER_LEN  14
 #define ETHER_PAYLOAD_MAX 1500
 
-#define ETHER_TYPE_IP  0x0800
-#define ETHER_TYPE_ARP 0x0806
+#define ETHER_TYPE_IP   0x0800
+#define ETHER_TYPE_ARP  0x0806
+#define ETHER_TYPE_IPV6 0x86DD
 
 #define NET_EVENT_RX    (1U << 0)
 #define NET_EVENT_TIMER (1U << 1)
@@ -36,6 +37,39 @@ struct ether_hdr {
   uchar src[NET_MAC_LEN];
   uint16 type; // network byte order
 } __attribute__((packed));
+
+typedef uint32 ip_addr_t; // network byte order
+
+#define IP_VERSION_4    4
+#define IP_HDR_SIZE_MIN 20
+#define IP_HDR_SIZE_MAX 60
+
+#define IP_PROTOCOL_ICMP 1
+#define IP_PROTOCOL_TCP  6
+#define IP_PROTOCOL_UDP  17
+
+#define IP_FLAG_DF     0x4000 // don't fragment
+#define IP_FLAG_MF     0x2000 // more fragments
+#define IP_OFFSET_MASK 0x1fff // fragment offset, in 8-byte units
+
+// the header follows the 14-byte Ethernet header, so it is not 4-byte
+// aligned. packed makes the compiler read the fields byte by byte.
+struct ip_hdr {
+  uchar vhl;       // version (high 4 bits), header length in words (low 4)
+  uchar tos;       // type of service
+  uint16 total;    // header and payload length in bytes
+  uint16 id;       // identifies the fragments of one datagram
+  uint16 offset;   // flags (high 3 bits), fragment offset (low 13)
+  uchar ttl;       // time to live
+  uchar protocol;  // IP_PROTOCOL_*
+  uint16 sum;      // header checksum
+  ip_addr_t src;
+  ip_addr_t dst;
+  uchar options[]; // up to IP_HDR_SIZE_MAX - IP_HDR_SIZE_MIN bytes
+} __attribute__((packed));
+
+#define IP_HDR_VERSION(hdr) ((hdr)->vhl >> 4)
+#define IP_HDR_LEN(hdr)     (((hdr)->vhl & 0x0f) * 4)
 
 // a queue of received frames.
 struct net_rxq {
@@ -102,5 +136,18 @@ void ether_input(struct netdev *dev, uchar *frame, int len);
 // Return -1 if the frame cannot be queued.
 int ether_output(struct netdev *dev, uint16 type, const uchar *dst,
                  uchar *frame, int len);
+
+// util.c
+
+// Internet checksum, in host byte order: store it with hton16(), and
+// check received data by testing that the sum over it is 0.
+uint16 cksum16(const void *data, int len, uint32 init);
+
+// ip.c
+
+// Called by ether_input() with the payload of an IPv4 frame from dev.
+// data points into the worker's frame buffer and is only valid during
+// the call. len may include Ethernet padding past the IP datagram.
+void ip_input(struct netdev *dev, uchar *data, int len);
 
 #endif

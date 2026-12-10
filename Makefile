@@ -35,6 +35,8 @@ OBJS = \
   $K/loopback.o \
   $K/net/worker.o \
   $K/net/ether.o \
+  $K/net/ip.o \
+  $K/net/util.o \
   $K/sysnet.o
 
 # riscv64-unknown-elf- or riscv64-linux-gnu-

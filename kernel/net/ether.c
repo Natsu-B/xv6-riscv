@@ -30,7 +30,8 @@ ether_input(struct netdev *dev, uchar *frame, int len)
   case ETHER_TYPE_ARP:
     break; // TODO: arp_input()
   case ETHER_TYPE_IP:
-    break; // TODO: ip_input()
+    ip_input(dev, frame + ETHER_HEADER_LEN, len - ETHER_HEADER_LEN);
+    break;
   default:
     break;
   }

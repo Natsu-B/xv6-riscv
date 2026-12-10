@@ -253,6 +253,38 @@ growproc(int n)
   return 0;
 }
 
+static void
+kthread_start(void)
+{
+  struct proc *p = myproc();
+
+  release(&p->lock);
+  intr_on();
+
+  p->kentry();
+
+  panic("kthread returned");
+}
+
+int
+kthread_create(char *name, void (*entry)(void))
+{
+  struct proc *p;
+
+  if ((p = allocproc()) == 0)
+    return -1;
+
+  p->kentry = entry;
+  p->context.ra = (uint64)kthread_start;
+
+  safestrcpy(p->name, name, sizeof(p->name));
+
+  p->state = RUNNABLE;
+  release(&p->lock);
+
+  return 0;
+}
+
 // Create a new process, copying the parent.
 // Sets up child kernel stack to return as if from fork() system call.
 int

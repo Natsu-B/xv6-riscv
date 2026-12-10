@@ -40,6 +40,14 @@ struct ether_hdr {
 
 typedef uint32 ip_addr_t; // network byte order
 
+// the address a.b.c.d, in network byte order on a little-endian CPU.
+#define IP_ADDR(a, b, c, d)                                                    \
+  ((ip_addr_t)(a) | (ip_addr_t)(b) << 8 | (ip_addr_t)(c) << 16 |               \
+   (ip_addr_t)(d) << 24)
+
+#define IP_ADDR_ANY       IP_ADDR(0, 0, 0, 0)
+#define IP_ADDR_BROADCAST IP_ADDR(255, 255, 255, 255)
+
 #define IP_VERSION_4    4
 #define IP_HDR_SIZE_MIN 20
 #define IP_HDR_SIZE_MAX 60
@@ -55,14 +63,14 @@ typedef uint32 ip_addr_t; // network byte order
 // the header follows the 14-byte Ethernet header, so it is not 4-byte
 // aligned. packed makes the compiler read the fields byte by byte.
 struct ip_hdr {
-  uchar vhl;       // version (high 4 bits), header length in words (low 4)
-  uchar tos;       // type of service
-  uint16 total;    // header and payload length in bytes
-  uint16 id;       // identifies the fragments of one datagram
-  uint16 offset;   // flags (high 3 bits), fragment offset (low 13)
-  uchar ttl;       // time to live
-  uchar protocol;  // IP_PROTOCOL_*
-  uint16 sum;      // header checksum
+  uchar vhl;      // version (high 4 bits), header length in words (low 4)
+  uchar tos;      // type of service
+  uint16 total;   // header and payload length in bytes
+  uint16 id;      // identifies the fragments of one datagram
+  uint16 offset;  // flags (high 3 bits), fragment offset (low 13)
+  uchar ttl;      // time to live
+  uchar protocol; // IP_PROTOCOL_*
+  uint16 sum;     // header checksum
   ip_addr_t src;
   ip_addr_t dst;
   uchar options[]; // up to IP_HDR_SIZE_MAX - IP_HDR_SIZE_MIN bytes
@@ -70,6 +78,14 @@ struct ip_hdr {
 
 #define IP_HDR_VERSION(hdr) ((hdr)->vhl >> 4)
 #define IP_HDR_LEN(hdr)     (((hdr)->vhl & 0x0f) * 4)
+
+// the IPv4 address of a device.
+struct ip_iface {
+  struct netdev *dev; // 0 if the device has no address
+  ip_addr_t addr;
+  ip_addr_t netmask;
+  ip_addr_t broadcast; // addr | ~netmask
+};
 
 // a queue of received frames.
 struct net_rxq {

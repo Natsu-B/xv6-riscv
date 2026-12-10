@@ -31,6 +31,7 @@ main()
     net_worker_init();  // network event queue
     loopback_init();    // network device 0: lo
     virtio_net_init();  // network device 1: emulated Ethernet device
+    ip_init();          // IPv4 addresses of the network devices
     userinit();         // first user process
     net_worker_start(); // network worker thread
 

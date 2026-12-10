@@ -6,6 +6,7 @@
 #include "ether.h"
 #include "ip.h"
 #include "icmp.h"
+#include "arp.h"
 
 #define IP_FLAG_DF     0x4000 // don't fragment
 #define IP_FLAG_MF     0x2000 // more fragments
@@ -74,7 +75,7 @@ static uint ip_id; // id of the next datagram sent
 #define IP_IS_MULTICAST(a)                                                     \
   (((a) & IP_ADDR(240, 0, 0, 0)) == IP_ADDR(224, 0, 0, 0))
 
-static struct ip_iface *
+struct ip_iface *
 ip_iface_get(struct netdev *dev)
 {
   struct ip_iface *iface = &ip_ifaces[dev->index];
@@ -224,13 +225,16 @@ ip_output(uchar protocol, uchar *frame, int len, ip_addr_t src, ip_addr_t dst)
     return -1;
 
   ip_addr_t nexthop = route->gateway != IP_ADDR_ANY ? route->gateway : dst;
+  uchar ha[NET_MAC_LEN];
   const uchar *mac;
   if (dev->flags & NETDEV_NOARP)
     mac = dev->mac;
   else if (nexthop == iface->broadcast)
     mac = ether_broadcast;
+  else if (arp_resolve(iface, nexthop, ha) == 0)
+    mac = ha;
   else
-    return -1; // TODO: find the MAC of nexthop with ARP.
+    return -1; // the datagram is lost; the caller may send it again.
 
   struct ip_hdr *hdr = (struct ip_hdr *)(frame + ETHER_HEADER_LEN);
   hdr->vhl = (IP_VERSION_4 << 4) | (IP_HDR_SIZE_MIN / 4);

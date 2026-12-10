@@ -10,6 +10,7 @@
 #include "net.h"
 #include "ether.h"
 #include "ip.h"
+#include "arp.h"
 
 struct ether_hdr {
   uchar dst[NET_MAC_LEN];
@@ -36,7 +37,8 @@ ether_input(struct netdev *dev, uchar *frame, int len)
 
   switch (ntoh16(hdr->type)) {
   case ETHER_TYPE_ARP:
-    break; // TODO: arp_input()
+    arp_input(dev, frame + ETHER_HEADER_LEN, len - ETHER_HEADER_LEN);
+    break;
   case ETHER_TYPE_IP:
     ip_input(dev, frame + ETHER_HEADER_LEN, len - ETHER_HEADER_LEN);
     break;

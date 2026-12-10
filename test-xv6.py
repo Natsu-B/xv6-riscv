@@ -210,7 +210,7 @@ def test_usertests(test=""):
 # the network tests print "<name>: OK" when they pass.
 def test_net():
     q = QEMU(True)
-    for cmd in ["lotest", "arptest", "ping 127.0.0.1"]:
+    for cmd in ["lotest", "arptest", "ping 127.0.0.1", "ping 10.0.2.2"]:
         name = cmd.split()[0]
         q.cmd(cmd + "\n")
         q.monitor('^%s: OK' % name, progress='^%s: (?!OK)' % name, timeout=30)

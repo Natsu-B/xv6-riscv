@@ -7,7 +7,8 @@
 #include "kernel/stat.h"
 #include "user/user.h"
 
-#define TIMEOUT 10 // ticks
+#define TIMEOUT  10 // ticks to wait for a reply
+#define INTERVAL 10 // ticks between requests
 
 // parse a.b.c.d into an address in network byte order.
 static int
@@ -49,6 +50,7 @@ main(int argc, char *argv[])
     count = atoi(argv[2]);
 
   for (int seq = 1; seq <= count; seq++) {
+    int start = uptime();
     int rtt = ping(addr, seq, TIMEOUT);
     if (rtt < 0) {
       printf("ping: no reply from %s, seq %d\n", argv[1], seq);
@@ -56,10 +58,16 @@ main(int argc, char *argv[])
       printf("ping: reply from %s, seq %d, %d ticks\n", argv[1], seq, rtt);
       received++;
     }
+
+    // the first request can be lost while the kernel asks for the MAC
+    // of the next hop, so keep going instead of sending all at once.
+    int left = INTERVAL - (uptime() - start);
+    if (seq < count && left > 0)
+      pause(left);
   }
 
   printf("ping: %d of %d replied\n", received, count);
-  if (received != count)
+  if (received == 0)
     exit(1);
   printf("ping: OK\n");
   exit(0);

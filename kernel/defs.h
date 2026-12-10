@@ -198,6 +198,9 @@ void            virtq_free_chain(struct virtio_queue *, int);
 // loopback.c
 void            loopback_init(void);
 
+// net/arp.c
+void            arp_init(void);
+
 // net/icmp.c
 void            icmp_init(void);
 

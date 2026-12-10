@@ -28,6 +28,7 @@ int sync(void);
 int netsend(int, const void *, int);
 int netrecv(int, void *, int);
 int netmac(int, unsigned char *);
+int ping(uint, int, int);
 
 // ulib.c
 int stat(const char *, struct stat *);

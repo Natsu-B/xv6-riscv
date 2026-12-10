@@ -46,3 +46,4 @@ entry("sync");
 entry("netsend");
 entry("netrecv");
 entry("netmac");
+entry("ping");

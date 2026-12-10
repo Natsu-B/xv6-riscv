@@ -24,3 +24,4 @@
 #define SYS_netsend 23
 #define SYS_netrecv 24
 #define SYS_netmac  25
+#define SYS_ping    26

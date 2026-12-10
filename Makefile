@@ -36,6 +36,7 @@ OBJS = \
   $K/net/worker.o \
   $K/net/ether.o \
   $K/net/ip.o \
+  $K/net/icmp.o \
   $K/net/util.o \
   $K/sysnet.o
 
@@ -161,6 +162,7 @@ UPROGS=\
 	$U/_sync\
 	$U/_arptest\
 	$U/_lotest\
+	$U/_ping\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

@@ -9,6 +9,9 @@
 #include "defs.h"
 #include "spinlock.h"
 #include "net/net.h"
+#include "net/ether.h"
+#include "net/ip.h"
+#include "net/icmp.h"
 
 static struct netdev *
 argnetdev(int n)
@@ -62,4 +65,19 @@ sys_netmac(void)
   if (either_copyout(1, dst, dev->mac, sizeof(dev->mac)) < 0)
     return -1;
   return 0;
+}
+
+// ping(addr, seq, timeout): send an ICMP echo request to addr, an IPv4
+// address in network byte order, and wait up to timeout ticks.
+// return the round-trip time in ticks, or -1.
+uint64
+sys_ping(void)
+{
+  int addr, seq, timeout;
+
+  argint(0, &addr);
+  argint(1, &seq);
+  argint(2, &timeout);
+
+  return icmp_ping((ip_addr_t)addr, seq, timeout);
 }

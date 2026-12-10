@@ -5,6 +5,7 @@
 #include "net.h"
 #include "ether.h"
 #include "ip.h"
+#include "icmp.h"
 
 #define IP_FLAG_DF     0x4000 // don't fragment
 #define IP_FLAG_MF     0x2000 // more fragments
@@ -184,6 +185,7 @@ ip_input(struct netdev *dev, uchar *data, int len)
 
   switch (hdr->protocol) {
   case IP_PROTOCOL_ICMP:
+    icmp_input(iface, src, dst, data + hlen, total - hlen);
     break;
   case IP_PROTOCOL_TCP:
     break;

@@ -9,7 +9,7 @@
 #include "../spinlock.h"
 #include "net.h"
 
-static const uchar ether_broadcast[NET_MAC_LEN] = {
+const uchar ether_broadcast[NET_MAC_LEN] = {
   0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
 };
 

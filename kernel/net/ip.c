@@ -14,14 +14,61 @@ static struct {
   {1, IP_ADDR(10, 0, 2, 15), IP_ADDR(255, 255, 255, 0)}, // eth0
 };
 
-// indexed by netdev index. written by ip_init() before the network worker
-// starts and only read after that, so it needs no lock.
-static struct ip_iface ip_ifaces[NNETDEV];
+// routes besides those to the networks of the devices.
+static struct {
+  ip_addr_t network;
+  ip_addr_t netmask;
+  ip_addr_t gateway;
+  int dev; // netdev index
+} ip_route_config[] = {
+  // everything else goes through QEMU's gateway.
+  {IP_ADDR_ANY, IP_ADDR_ANY, IP_ADDR(10, 0, 2, 2), 1},
+};
+
+#define NROUTE 8
+#define IP_TTL 64
+
+struct ip_route {
+  ip_addr_t network;
+  ip_addr_t netmask;
+  ip_addr_t gateway; // IP_ADDR_ANY to deliver to dst directly
+  struct ip_iface *iface;
+};
+
+// written by ip_init() before the network worker starts and only read
+// after that, so they need no lock.
+static struct ip_iface ip_ifaces[NNETDEV]; // indexed by netdev index
+static struct ip_route ip_routes[NROUTE];
+static int nroute;
+
+static uint ip_id; // id of the next datagram sent
 
 #define IP_IS_LOOPBACK(a)                                                      \
   (((a) & IP_ADDR(255, 0, 0, 0)) == IP_ADDR(127, 0, 0, 0))
 #define IP_IS_MULTICAST(a)                                                     \
   (((a) & IP_ADDR(240, 0, 0, 0)) == IP_ADDR(224, 0, 0, 0))
+
+static struct ip_iface *
+ip_iface_get(struct netdev *dev)
+{
+  struct ip_iface *iface = &ip_ifaces[dev->index];
+
+  return iface->dev ? iface : 0;
+}
+
+static void
+ip_route_add(ip_addr_t network, ip_addr_t netmask, ip_addr_t gateway,
+             struct ip_iface *iface)
+{
+  if (nroute >= NROUTE)
+    panic("ip_route_add: too many routes");
+
+  struct ip_route *route = &ip_routes[nroute++];
+  route->network = network & netmask;
+  route->netmask = netmask;
+  route->gateway = gateway;
+  route->iface = iface;
+}
 
 void
 ip_init(void)
@@ -36,15 +83,37 @@ ip_init(void)
     iface->addr = ip_config[i].addr;
     iface->netmask = ip_config[i].netmask;
     iface->broadcast = iface->addr | ~iface->netmask;
+
+    // hosts on the device's network are reached directly.
+    ip_route_add(iface->addr, iface->netmask, IP_ADDR_ANY, iface);
+  }
+
+  for (int i = 0; i < NELEM(ip_route_config); i++) {
+    struct netdev *dev = netdev_get(ip_route_config[i].dev);
+    if (dev == 0 || ip_iface_get(dev) == 0)
+      panic("ip_init: no device for route");
+
+    ip_route_add(ip_route_config[i].network, ip_route_config[i].netmask,
+                 ip_route_config[i].gateway, ip_iface_get(dev));
   }
 }
 
-static struct ip_iface *
-ip_iface_get(struct netdev *dev)
+// return the route to dst with the longest netmask, or 0.
+static struct ip_route *
+ip_route_lookup(ip_addr_t dst)
 {
-  struct ip_iface *iface = &ip_ifaces[dev->index];
+  struct ip_route *best = 0;
 
-  return iface->dev ? iface : 0;
+  for (int i = 0; i < nroute; i++) {
+    struct ip_route *route = &ip_routes[i];
+    if ((dst & route->netmask) != route->network)
+      continue;
+    // netmasks are in network byte order; compare them in host order.
+    if (best == 0 || ntoh32(route->netmask) > ntoh32(best->netmask))
+      best = route;
+  }
+
+  return best;
 }
 
 void
@@ -98,4 +167,56 @@ ip_input(struct netdev *dev, uchar *data, int len)
   default:
     break;
   }
+}
+
+int
+ip_output(uchar protocol, uchar *frame, int len, ip_addr_t src, ip_addr_t dst)
+{
+  // datagrams are not fragmented.
+  if (len < 0 || IP_HDR_SIZE_MIN + len > ETHER_PAYLOAD_MAX)
+    return -1;
+
+  // the limited broadcast does not say which device to send on.
+  if (dst == IP_ADDR_BROADCAST)
+    return -1;
+
+  struct ip_route *route = ip_route_lookup(dst);
+  if (route == 0)
+    return -1;
+  struct ip_iface *iface = route->iface;
+  struct netdev *dev = iface->dev;
+
+  // a datagram to the device's own address would leave the host,
+  // and lo does not accept it either.
+  if (dst == iface->addr && !(dev->flags & NETDEV_NOARP))
+    return -1;
+
+  if (src == IP_ADDR_ANY)
+    src = iface->addr;
+  else if (src != iface->addr)
+    return -1;
+
+  ip_addr_t nexthop = route->gateway != IP_ADDR_ANY ? route->gateway : dst;
+  const uchar *mac;
+  if (dev->flags & NETDEV_NOARP)
+    mac = dev->mac;
+  else if (nexthop == iface->broadcast)
+    mac = ether_broadcast;
+  else
+    return -1; // TODO: find the MAC of nexthop with ARP.
+
+  struct ip_hdr *hdr = (struct ip_hdr *)(frame + ETHER_HEADER_LEN);
+  hdr->vhl = (IP_VERSION_4 << 4) | (IP_HDR_SIZE_MIN / 4);
+  hdr->tos = 0;
+  hdr->total = hton16(IP_HDR_SIZE_MIN + len);
+  hdr->id = hton16(__atomic_fetch_add(&ip_id, 1, __ATOMIC_RELAXED));
+  hdr->offset = 0;
+  hdr->ttl = IP_TTL;
+  hdr->protocol = protocol;
+  hdr->sum = 0;
+  hdr->src = src;
+  hdr->dst = dst;
+  hdr->sum = hton16(cksum16(hdr, IP_HDR_SIZE_MIN, 0));
+
+  return ether_output(dev, ETHER_TYPE_IP, mac, frame, IP_HDR_SIZE_MIN + len);
 }

@@ -101,9 +101,12 @@ struct net_rxq {
   } ent[NET_RXQ_LEN];
 };
 
+#define NETDEV_NOARP (1 << 0) // frames need no destination MAC (lo)
+
 struct netdev {
   char *name;
   int index;
+  int flags; // NETDEV_*
   uchar mac[NET_MAC_LEN];
 
   // Queue a frame for transmission. Return -1 if it cannot be queued.
@@ -144,6 +147,8 @@ void net_notify(uint events);
 
 // ether.c
 
+extern const uchar ether_broadcast[NET_MAC_LEN];
+
 // Called by the network worker with a frame taken from dev.
 void ether_input(struct netdev *dev, uchar *frame, int len);
 
@@ -165,5 +170,15 @@ uint16 cksum16(const void *data, int len, uint32 init);
 // data points into the worker's frame buffer and is only valid during
 // the call. len may include Ethernet padding past the IP datagram.
 void ip_input(struct netdev *dev, uchar *data, int len);
+
+// room in front of the payload for the IP and Ethernet headers.
+#define IP_HEADROOM (ETHER_HEADER_LEN + IP_HDR_SIZE_MIN)
+
+// Send len bytes of payload to dst. The payload starts at
+// frame + IP_HEADROOM; the headers are written in front of it.
+// src is IP_ADDR_ANY to use the address of the outgoing device.
+// Return -1 if there is no route, or the datagram cannot be sent.
+int ip_output(uchar protocol, uchar *frame, int len, ip_addr_t src,
+              ip_addr_t dst);
 
 #endif

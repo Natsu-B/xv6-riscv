@@ -20,6 +20,7 @@ void
 loopback_init(void)
 {
   lo.name = "lo";
+  lo.flags = NETDEV_NOARP;
   lo.xmit = loopback_xmit;
   netdev_register(&lo);
 }

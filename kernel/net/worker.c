@@ -67,7 +67,7 @@ net_receive(void)
         break;
 
       netdev_tap(dev, frame, len);
-      // TODO: pass the frame to the Ethernet layer.
+      ether_input(dev, frame, len);
     }
 
     if (n == RX_BUDGET)

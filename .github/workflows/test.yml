@@ -10,6 +10,9 @@ jobs:
       - run: make kernel/kernel fs.img
       - run: ./test-xv6.py usertests
       - run: ./test-xv6.py crash
+      - run: ./test-xv6.py net
+      - if: failure()
+        run: cat test-xv6.out
 
   macos:
     runs-on: macos-latest

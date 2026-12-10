@@ -207,6 +207,14 @@ def test_usertests(test=""):
     q.monitor('^ALL TESTS PASSED', progress='test', timeout=timeout)
     q.stop()
 
+# the network tests print "<name>: OK" when they pass.
+def test_net():
+    q = QEMU(True)
+    for name in ["lotest", "arptest"]:
+        q.cmd(name + "\n")
+        q.monitor('^%s: OK' % name, progress='^%s: (?!OK)' % name, timeout=30)
+    q.stop()
+
 def main():
     print(args)
     rex = r'%s' % args.testrex

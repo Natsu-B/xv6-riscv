@@ -37,8 +37,8 @@ ether_input(struct netdev *dev, uchar *frame, int len)
 }
 
 int
-ether_output(struct netdev *dev, uint16 type, const uchar *dst,
-             uchar *frame, int len)
+ether_output(struct netdev *dev, uint16 type, const uchar *dst, uchar *frame,
+             int len)
 {
   struct ether_hdr *hdr = (struct ether_hdr *)frame;
 

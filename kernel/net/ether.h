@@ -1,7 +1,7 @@
 #ifndef XV6_NET_ETHER_H
 #define XV6_NET_ETHER_H
 
-// include after net.h.
+#include "net.h"
 
 #define ETHER_HEADER_LEN  14
 #define ETHER_PAYLOAD_MAX 1500

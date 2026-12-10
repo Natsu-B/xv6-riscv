@@ -1,7 +1,8 @@
 #ifndef XV6_NET_IP_H
 #define XV6_NET_IP_H
 
-// include after net.h and ether.h.
+#include "net.h"
+#include "ether.h"
 
 typedef uint32 ip_addr_t; // network byte order
 

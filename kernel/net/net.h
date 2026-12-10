@@ -1,6 +1,9 @@
 #ifndef XV6_NET_H
 #define XV6_NET_H
 
+#include "../types.h"
+#include "../spinlock.h"
+
 #define NET_MAC_LEN   6
 #define NET_FRAME_MAX 1518
 #define NET_RXQ_LEN   16 // received frames queued per device

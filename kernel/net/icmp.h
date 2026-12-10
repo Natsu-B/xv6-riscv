@@ -1,7 +1,7 @@
 #ifndef XV6_NET_ICMP_H
 #define XV6_NET_ICMP_H
 
-// include after net.h, ether.h and ip.h.
+#include "ip.h"
 
 // Called by ip_input() with the ICMP message of a datagram from src to dst
 // that came in on iface. data is only valid during the call.

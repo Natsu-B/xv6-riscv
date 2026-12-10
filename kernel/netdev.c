@@ -7,6 +7,7 @@
 #include "defs.h"
 #include "spinlock.h"
 #include "net/net.h"
+#include "net/ether.h"
 
 static struct netdev *netdevs[NNETDEV];
 static int nnetdev;

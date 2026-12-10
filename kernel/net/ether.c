@@ -8,6 +8,14 @@
 #include "../defs.h"
 #include "../spinlock.h"
 #include "net.h"
+#include "ether.h"
+#include "ip.h"
+
+struct ether_hdr {
+  uchar dst[NET_MAC_LEN];
+  uchar src[NET_MAC_LEN];
+  uint16 type; // network byte order
+} __attribute__((packed));
 
 const uchar ether_broadcast[NET_MAC_LEN] = {
   0xff, 0xff, 0xff, 0xff, 0xff, 0xff,

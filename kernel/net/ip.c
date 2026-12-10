@@ -3,6 +3,31 @@
 #include "../defs.h"
 #include "../spinlock.h"
 #include "net.h"
+#include "ether.h"
+#include "ip.h"
+
+#define IP_FLAG_DF     0x4000 // don't fragment
+#define IP_FLAG_MF     0x2000 // more fragments
+#define IP_OFFSET_MASK 0x1fff // fragment offset, in 8-byte units
+
+// the header follows the 14-byte Ethernet header, so it is not 4-byte
+// aligned. packed makes the compiler read the fields byte by byte.
+struct ip_hdr {
+  uchar vhl;      // version (high 4 bits), header length in words (low 4)
+  uchar tos;      // type of service
+  uint16 total;   // header and payload length in bytes
+  uint16 id;      // identifies the fragments of one datagram
+  uint16 offset;  // flags (high 3 bits), fragment offset (low 13)
+  uchar ttl;      // time to live
+  uchar protocol; // IP_PROTOCOL_*
+  uint16 sum;     // header checksum
+  ip_addr_t src;
+  ip_addr_t dst;
+  uchar options[]; // up to IP_HDR_SIZE_MAX - IP_HDR_SIZE_MIN bytes
+} __attribute__((packed));
+
+#define IP_HDR_VERSION(hdr) ((hdr)->vhl >> 4)
+#define IP_HDR_LEN(hdr)     (((hdr)->vhl & 0x0f) * 4)
 
 // addresses set at boot. QEMU's user network gives the guest 10.0.2.15/24.
 static struct {

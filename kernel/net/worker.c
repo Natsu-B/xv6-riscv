@@ -4,6 +4,7 @@
 #include "../spinlock.h"
 #include "../memlayout.h"
 #include "net.h"
+#include "ether.h"
 
 #define RX_BUDGET 32 // frames taken from one device per wakeup
 

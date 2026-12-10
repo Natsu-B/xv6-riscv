@@ -207,13 +207,23 @@ def test_usertests(test=""):
     q.monitor('^ALL TESTS PASSED', progress='test', timeout=timeout)
     q.stop()
 
-# the network tests print "<name>: OK" when they pass.
+# the network tests print "<name>: OK" when they pass. ping runs twice,
+# so wait for one more OK line than before each command, instead of any;
+# otherwise the next command is typed while the previous one still runs.
 def test_net():
     q = QEMU(True)
     for cmd in ["lotest", "arptest", "ping 127.0.0.1", "ping 10.0.2.2"]:
         name = cmd.split()[0]
+        ok = '^%s: OK' % name
+        before = len([l for l in q.lines() if re.match(ok, l)])
         q.cmd(cmd + "\n")
-        q.monitor('^%s: OK' % name, progress='^%s: (?!OK)' % name, timeout=30)
+        deadline = time.time() + 30
+        while len([l for l in q.lines() if re.match(ok, l)]) == before:
+            if time.time() > deadline:
+                q.error(ok)
+            time.sleep(1)
+            q.read()
+            q.progress('^%s: ' % name)
     q.stop()
 
 def main():

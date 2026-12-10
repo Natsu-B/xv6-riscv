@@ -8,11 +8,17 @@
 
 #define ETHER_HEADER_LEN 14
 
-// frames received by a device, waiting for netdev_recv().
+#define NET_EVENT_RX    (1U << 0)
+#define NET_EVENT_TIMER (1U << 1)
+
+// a queue of received frames.
 struct net_rxq {
   struct spinlock lock;
   int head;
   int count;
+
+  uint64 dropped; // frames that did not fit
+
   struct {
     int len;
     uchar frame[NET_FRAME_MAX];
@@ -28,7 +34,8 @@ struct netdev {
   // len is already checked by netdev_send().
   int (*xmit)(struct netdev *dev, int user_src, uint64 src, int len);
 
-  struct net_rxq rxq;
+  struct net_rxq rxq; // received frames, waiting for the network worker
+  struct net_rxq tap; // copies of the frames the worker took, for netrecv()
 };
 
 // Called by drivers at boot, before other harts start.
@@ -49,5 +56,14 @@ int netdev_rx(struct netdev *dev, int user_src, uint64 src, int len);
 // or the copy fails. A frame that is not copied stays queued for a later call.
 // dst is a user address if user_dst is 1, a kernel address otherwise.
 int netdev_recv(struct netdev *dev, int user_dst, uint64 dst, int capacity);
+
+// Called by the network worker to keep a copy of a received frame for
+// netdev_tap_recv(). If the tap is full, the oldest frame is dropped.
+void netdev_tap(struct netdev *dev, uchar *frame, int len);
+
+// Like netdev_recv(), but reads the copies kept by netdev_tap().
+int netdev_tap_recv(struct netdev *dev, int user_dst, uint64 dst, int capacity);
+
+void net_notify(uint events);
 
 #endif

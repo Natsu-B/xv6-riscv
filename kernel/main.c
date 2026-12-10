@@ -28,9 +28,11 @@ main()
     iinit();            // inode table
     fileinit();         // file table
     virtio_disk_init(); // emulated hard disk
+    net_worker_init();  // network event queue
     loopback_init();    // network device 0: lo
     virtio_net_init();  // network device 1: emulated Ethernet device
     userinit();         // first user process
+    net_worker_start(); // network worker thread
 
     __atomic_store_n(&started, 1, __ATOMIC_RELEASE);
   } else {

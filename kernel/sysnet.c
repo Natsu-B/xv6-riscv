@@ -1,6 +1,7 @@
 //
 // raw Ethernet frame system calls, for debugging network devices.
 // the first argument is the device index: 0 is lo, 1 is eth0.
+// netrecv() reads copies of the frames the network worker received.
 //
 
 #include "types.h"
@@ -45,7 +46,7 @@ sys_netrecv(void)
   argaddr(1, &frame);
   argint(2, &capacity);
 
-  return netdev_recv(dev, 1, frame, capacity);
+  return netdev_tap_recv(dev, 1, frame, capacity);
 }
 
 uint64

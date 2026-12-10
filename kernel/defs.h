@@ -198,6 +198,10 @@ void            virtq_free_chain(struct virtio_queue *, int);
 // loopback.c
 void            loopback_init(void);
 
+// net/worker.c
+void            net_worker_init(void);
+void            net_worker_start(void);
+
 // virtio_net.c
 void            virtio_net_init(void);
 void            virtio_net_intr(void);

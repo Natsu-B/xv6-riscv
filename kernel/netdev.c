@@ -20,6 +20,9 @@ netdev_register(struct netdev *dev)
   initlock(&dev->rxq.lock, dev->name);
   dev->rxq.head = 0;
   dev->rxq.count = 0;
+  initlock(&dev->tap.lock, dev->name);
+  dev->tap.head = 0;
+  dev->tap.count = 0;
 
   dev->index = nnetdev;
   netdevs[nnetdev++] = dev;
@@ -41,18 +44,20 @@ netdev_send(struct netdev *dev, int user_src, uint64 src, int len)
   return dev->xmit(dev, user_src, src, len);
 }
 
-int
-netdev_rx(struct netdev *dev, int user_src, uint64 src, int len)
+// Append a frame to q. If q is full, drop the oldest frame if overwrite
+// is set, and the new frame otherwise.
+static int
+rxq_put(struct net_rxq *q, int user_src, uint64 src, int len, int overwrite)
 {
-  struct net_rxq *q = &dev->rxq;
-
-  if (len < ETHER_HEADER_LEN || len > NET_FRAME_MAX)
-    return -1;
-
   acquire(&q->lock);
   if (q->count == NET_RXQ_LEN) {
-    release(&q->lock);
-    return -1;
+    q->dropped++;
+    if (!overwrite) {
+      release(&q->lock);
+      return -1;
+    }
+    q->head = (q->head + 1) % NET_RXQ_LEN;
+    q->count--;
   }
 
   int tail = (q->head + q->count) % NET_RXQ_LEN;
@@ -67,11 +72,9 @@ netdev_rx(struct netdev *dev, int user_src, uint64 src, int len)
   return 0;
 }
 
-int
-netdev_recv(struct netdev *dev, int user_dst, uint64 dst, int capacity)
+static int
+rxq_get(struct net_rxq *q, int user_dst, uint64 dst, int capacity)
 {
-  struct net_rxq *q = &dev->rxq;
-
   acquire(&q->lock);
   if (q->count == 0) {
     release(&q->lock);
@@ -90,4 +93,35 @@ netdev_recv(struct netdev *dev, int user_dst, uint64 dst, int capacity)
   release(&q->lock);
 
   return len;
+}
+
+int
+netdev_rx(struct netdev *dev, int user_src, uint64 src, int len)
+{
+  if (len < ETHER_HEADER_LEN || len > NET_FRAME_MAX)
+    return -1;
+  if (rxq_put(&dev->rxq, user_src, src, len, 0) < 0)
+    return -1;
+
+  net_notify(NET_EVENT_RX);
+
+  return 0;
+}
+
+int
+netdev_recv(struct netdev *dev, int user_dst, uint64 dst, int capacity)
+{
+  return rxq_get(&dev->rxq, user_dst, dst, capacity);
+}
+
+void
+netdev_tap(struct netdev *dev, uchar *frame, int len)
+{
+  rxq_put(&dev->tap, 0, (uint64)frame, len, 1);
+}
+
+int
+netdev_tap_recv(struct netdev *dev, int user_dst, uint64 dst, int capacity)
+{
+  return rxq_get(&dev->tap, user_dst, dst, capacity);
 }

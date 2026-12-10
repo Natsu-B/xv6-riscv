@@ -33,6 +33,7 @@ OBJS = \
   $K/virtio_net.o \
   $K/netdev.o \
   $K/loopback.o \
+  $K/net/worker.o \
   $K/sysnet.o
 
 # riscv64-unknown-elf- or riscv64-linux-gnu-

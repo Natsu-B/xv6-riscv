@@ -7,6 +7,7 @@
 #include "ip.h"
 #include "icmp.h"
 #include "arp.h"
+#include "udp.h"
 
 #define IP_FLAG_DF     0x4000 // don't fragment
 #define IP_FLAG_MF     0x2000 // more fragments
@@ -184,17 +185,34 @@ ip_input(struct netdev *dev, uchar *data, int len)
       (IP_IS_LOOPBACK(src) && !IP_IS_LOOPBACK(iface->addr)))
     return;
 
+  int code = -1; // ICMP_CODE_* to report, if any
   switch (hdr->protocol) {
   case IP_PROTOCOL_ICMP:
     icmp_input(iface, src, dst, data + hlen, total - hlen);
     break;
-  case IP_PROTOCOL_TCP:
-    break;
   case IP_PROTOCOL_UDP:
+    if (udp_input(src, dst, data + hlen, total - hlen) < 0)
+      code = ICMP_CODE_PORT_UNREACH;
     break;
   default:
+    code = ICMP_CODE_PROTO_UNREACH;
     break;
   }
+
+  // RFC 1122 3.2.2: no errors about broadcasts, or a broadcast would make
+  // every host answer at once.
+  if (code >= 0 && dst == iface->addr) {
+    int n = total - hlen < 8 ? total : hlen + 8;
+    icmp_error(ICMP_TYPE_DEST_UNREACH, code, dst, src, data, n);
+  }
+}
+
+ip_addr_t
+ip_route_src(ip_addr_t dst)
+{
+  struct ip_route *route = ip_route_lookup(dst);
+
+  return route ? route->iface->addr : IP_ADDR_ANY;
 }
 
 int

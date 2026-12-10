@@ -9,17 +9,6 @@
 
 #define ICMP_HDR_SIZE 8
 
-#define ICMP_TYPE_ECHOREPLY    0
-#define ICMP_TYPE_DEST_UNREACH 3
-#define ICMP_TYPE_ECHO         8
-
-// codes of ICMP_TYPE_DEST_UNREACH.
-#define ICMP_CODE_NET_UNREACH     0
-#define ICMP_CODE_HOST_UNREACH    1
-#define ICMP_CODE_PROTO_UNREACH   2
-#define ICMP_CODE_PORT_UNREACH    3
-#define ICMP_CODE_FRAGMENT_NEEDED 4 // DF set, but the datagram is too large
-
 // the message follows the IP header, 2 bytes past a 4-byte boundary,
 // so it is packed like ip_hdr.
 struct icmp_hdr {
@@ -84,6 +73,13 @@ icmp_output(uchar type, uchar code, uint32 values, const uchar *data, int len,
   int r = ip_output(IP_PROTOCOL_ICMP, frame, ICMP_HDR_SIZE + len, src, dst);
   kmfree(frame, size);
   return r;
+}
+
+void
+icmp_error(uchar type, uchar code, ip_addr_t src, ip_addr_t dst,
+           uchar *datagram, int len)
+{
+  icmp_output(type, code, 0, datagram, len, src, dst);
 }
 
 static void

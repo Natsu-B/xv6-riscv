@@ -33,6 +33,10 @@ struct ip_iface {
 // Return the address of dev, or 0 if it has none.
 struct ip_iface *ip_iface_get(struct netdev *dev);
 
+// Return the address ip_output() sends from to reach dst,
+// or IP_ADDR_ANY if there is no route.
+ip_addr_t ip_route_src(ip_addr_t dst);
+
 // Called by ether_input() with the payload of an IPv4 frame from dev.
 // data points into the worker's frame buffer and is only valid during
 // the call. len may include Ethernet padding past the IP datagram.

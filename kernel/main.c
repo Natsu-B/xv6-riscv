@@ -34,6 +34,7 @@ main()
     ip_init();          // IPv4 addresses of the network devices
     arp_init();         // ARP cache
     icmp_init();        // ICMP echo
+    udp_init();         // UDP ports
     userinit();         // first user process
     net_worker_start(); // network worker thread
 

@@ -38,6 +38,7 @@ OBJS = \
   $K/net/ip.o \
   $K/net/icmp.o \
   $K/net/arp.o \
+  $K/net/udp.o \
   $K/net/util.o \
   $K/sysnet.o
 

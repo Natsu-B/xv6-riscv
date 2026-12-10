@@ -207,6 +207,9 @@ void            icmp_init(void);
 // net/ip.c
 void            ip_init(void);
 
+// net/udp.c
+void            udp_init(void);
+
 // net/worker.c
 void            net_worker_init(void);
 void            net_worker_start(void);

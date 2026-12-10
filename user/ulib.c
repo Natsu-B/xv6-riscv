@@ -160,3 +160,29 @@ sbrklazy(int n)
 {
   return sys_sbrk(n, SBRK_LAZY);
 }
+
+// parse a.b.c.d into an IPv4 address in network byte order.
+int
+parseaddr(const char *s, uint *addr)
+{
+  uint a = 0;
+
+  for (int i = 0; i < 4; i++) {
+    int n = 0, digits = 0;
+    for (; *s >= '0' && *s <= '9'; s++) {
+      n = n * 10 + *s - '0';
+      if (++digits > 3)
+        return -1;
+    }
+    if (digits == 0 || n > 255)
+      return -1;
+    a |= (uint)n << (8 * i); // RISC-V is little-endian
+    if (i < 3 && *s++ != '.')
+      return -1;
+  }
+  if (*s != 0)
+    return -1;
+
+  *addr = a;
+  return 0;
+}

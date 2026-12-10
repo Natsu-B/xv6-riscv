@@ -47,3 +47,7 @@ entry("netsend");
 entry("netrecv");
 entry("netmac");
 entry("ping");
+entry("socket");
+entry("bind");
+entry("sendto");
+entry("recvfrom");

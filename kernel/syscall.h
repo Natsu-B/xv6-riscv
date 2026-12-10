@@ -25,3 +25,7 @@
 #define SYS_netrecv 24
 #define SYS_netmac  25
 #define SYS_ping    26
+#define SYS_socket  27
+#define SYS_bind    28
+#define SYS_sendto  29
+#define SYS_recvfrom 30

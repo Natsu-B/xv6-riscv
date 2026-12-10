@@ -107,6 +107,10 @@ extern uint64 sys_netsend(void);
 extern uint64 sys_netrecv(void);
 extern uint64 sys_netmac(void);
 extern uint64 sys_ping(void);
+extern uint64 sys_socket(void);
+extern uint64 sys_bind(void);
+extern uint64 sys_sendto(void);
+extern uint64 sys_recvfrom(void);
 
 // An array mapping syscall numbers from syscall.h
 // to the function that handles the system call.
@@ -138,6 +142,10 @@ static uint64 (*syscalls[])(void) = {
   [SYS_netrecv] = sys_netrecv,
   [SYS_netmac]  = sys_netmac,
   [SYS_ping]    = sys_ping,
+  [SYS_socket]  = sys_socket,
+  [SYS_bind]    = sys_bind,
+  [SYS_sendto]  = sys_sendto,
+  [SYS_recvfrom] = sys_recvfrom,
   // clang-format on
 };
 

@@ -4,6 +4,7 @@ struct context;
 struct file;
 struct inode;
 struct pipe;
+struct socket;
 struct proc;
 struct spinlock;
 struct sleeplock;
@@ -28,6 +29,10 @@ void            consputc(int);
 
 // exec.c
 int             kexec(char*, char**);
+
+// sysfile.c
+int             argfd(int, int*, struct file**);
+int             fdalloc(struct file*);
 
 // file.c
 struct file*    filealloc(void);
@@ -206,6 +211,15 @@ void            icmp_init(void);
 
 // net/ip.c
 void            ip_init(void);
+
+// net/socket.c
+struct socket*  socket_alloc(int);
+void            socket_close(struct socket*);
+int             socket_bind(struct socket*, uint32, uint16);
+int             socket_sendto(struct socket*, uint64, int, uint32, uint16);
+int             socket_recvfrom(struct socket*, uint64, int, uint32*, uint16*);
+int             socket_read(struct socket*, uint64, int);
+int             socket_write(struct socket*, uint64, int);
 
 // net/udp.c
 void            udp_init(void);

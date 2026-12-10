@@ -212,7 +212,7 @@ def test_usertests(test=""):
 # otherwise the next command is typed while the previous one still runs.
 def test_net():
     q = QEMU(True)
-    for cmd in ["lotest", "arptest", "ping 127.0.0.1", "ping 10.0.2.2"]:
+    for cmd in ["lotest", "arptest", "ping 127.0.0.1", "ping 10.0.2.2", "udptest"]:
         name = cmd.split()[0]
         ok = '^%s: OK' % name
         before = len([l for l in q.lines() if re.match(ok, l)])

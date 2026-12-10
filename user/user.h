@@ -29,6 +29,10 @@ int netsend(int, const void *, int);
 int netrecv(int, void *, int);
 int netmac(int, unsigned char *);
 int ping(uint, int, int);
+int socket(int);
+int bind(int, uint, int);
+int sendto(int, const void *, int, uint, int);
+int recvfrom(int, void *, int, uint *, int *);
 
 // ulib.c
 int stat(const char *, struct stat *);
@@ -44,6 +48,7 @@ int memcmp(const void *, const void *, uint);
 void *memcpy(void *, const void *, uint);
 char *sbrk(int);
 char *sbrklazy(int);
+int parseaddr(const char *, uint *);
 
 // printf.c
 void fprintf(int, const char *, ...) __attribute__((format(printf, 2, 3)));

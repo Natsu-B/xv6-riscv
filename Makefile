@@ -39,6 +39,7 @@ OBJS = \
   $K/net/icmp.o \
   $K/net/arp.o \
   $K/net/udp.o \
+  $K/net/socket.o \
   $K/net/util.o \
   $K/sysnet.o
 
@@ -165,6 +166,7 @@ UPROGS=\
 	$U/_arptest\
 	$U/_lotest\
 	$U/_ping\
+	$U/_udptest\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
